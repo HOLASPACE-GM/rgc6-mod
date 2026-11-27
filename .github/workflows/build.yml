@@ -22,7 +22,7 @@ jobs:
     - name: Setup Android NDK
       uses: nttld/setup-ndk@v1
       with:
-        ndk-version: r25c
+        ndk-version: r26b
         add-to-path: true
 
     - name: Install apktool + zipalign + apksigner
