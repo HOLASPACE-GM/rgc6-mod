@@ -2,9 +2,10 @@
 #include <jni.h>
 #include <android/log.h>
 #include <dlfcn.h>
-#include <cstring>
-#include <cstdint>
+#include <string.h>
+#include <stdint.h>
 #include <unistd.h>
+#include <stdlib.h>
 #include <pthread.h>
 #include <sys/mman.h>
 
