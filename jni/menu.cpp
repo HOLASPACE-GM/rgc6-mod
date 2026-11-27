@@ -1,86 +1,61 @@
 #include "mod.h"
 #include "features.h"
-#include "hooks.cpp"
 
-static const char* FEATURES[] = {
-    "0_Category_🔫 VŨ KHÍ",
-    "1_Toggle_Tăng tốc độ bắn",
-    "2_SeekBar(1,50,5)_Tốc độ bắn x (lần)",
-    "3_Toggle_Đạn nổ mọi súng",
-    "4_Toggle_Đạn vô hạn",
-    "5_Toggle_Không cần nạp đạn",
-    "10_Category_🚗 XE CỘ",
-    "11_Toggle_Xe chạy tốc độ max",
-    "12_SeekBar(20,300,80)_Tốc độ tối đa (km/h)",
-    "13_Toggle_Bắn súng khi lái xe",
-    "14_Toggle_Xe bất tử",
-    "20_Category_👤 NHÂN VẬT",
-    "21_Toggle_Chế độ bất tử",
-    "22_Toggle_Không bị truy đuổi",
-    "23_SeekBar(1,10,1)_Tăng tốc độ đi bộ",
-    "-98_Button_Ẩn menu",
-    "-99_Button_Xóa menu",
+static const char*FEATS[]={
+"0_Category_🔫 VU KHI",
+"1_Toggle_Tang toc do ban",
+"2_SeekBar(1,50,5)_Toc do ban x (lan)",
+"3_Toggle_Dan no moi sung",
+"4_Toggle_Dan vo han",
+"10_Category_🚗 XE CO",
+"11_Toggle_Xe chay toc do max",
+"12_SeekBar(20,300,80)_Toc do toi da",
+"13_Toggle_Ban sung khi lai xe",
+"14_Toggle_Xe bat tu",
+"20_Category_👤 NHAN VAT",
+"21_Toggle_Che do bat tu",
+"22_Toggle_Khong bi truy duoi",
+"-98_Button_An menu",
+"-99_Button_Xoa menu",
 };
-
-static const int FEAT_COUNT = (int)(sizeof(FEATURES)/sizeof(FEATURES[0]));
+static const int FC=(int)(sizeof(FEATS)/sizeof(FEATS[0]));
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_uk_lgl_modmenu_FloatingModMenuService_getFeatureList(JNIEnv* e, jobject) {
-    jclass sc = e->FindClass("java/lang/String");
-    jobjectArray a = e->NewObjectArray(FEAT_COUNT, sc, nullptr);
-    for (int i = 0; i < FEAT_COUNT; i++)
-        e->SetObjectArrayElement(a, i, e->NewStringUTF(FEATURES[i]));
+Java_uk_lgl_modmenu_FloatingModMenuService_getFeatureList(JNIEnv*e,jobject){
+    jclass sc=e->FindClass("java/lang/String");
+    jobjectArray a=e->NewObjectArray(FC,sc,0);
+    for(int i=0;i<FC;i++)e->SetObjectArrayElement(a,i,e->NewStringUTF(FEATS[i]));
     return a;
 }
-
 extern "C" JNIEXPORT void JNICALL
-Java_uk_lgl_modmenu_Preferences_Changes(JNIEnv* e, jobject, jint id, jstring jv) {
-    const char* v = e->GetStringUTFChars(jv, nullptr);
-    float fv = (float)atof(v);
-    int   bv = atoi(v) != 0 ? 1 : 0;
-    e->ReleaseStringUTFChars(jv, v);
-    switch (id) {
-        case 1:  atomic_store(&fire_rate_on,   bv); break;
-        case 2:  atomic_store(&fire_rate_mult, fv); break;
-        case 3:  atomic_store(&explosive_on,   bv); break;
-        case 4:  atomic_store(&unlimited_ammo, bv); break;
-        case 5:  atomic_store(&no_reload,      bv); break;
-        case 11: atomic_store(&veh_speed_on,   bv); break;
-        case 12: atomic_store(&veh_max_speed,  fv); break;
-        case 13: atomic_store(&shoot_from_car, bv); break;
-        case 14: atomic_store(&veh_invincible, bv); break;
-        case 21: atomic_store(&god_mode,       bv); break;
-        case 22: atomic_store(&no_wanted,      bv); break;
-        case 23: atomic_store(&walk_speed_mult,fv);
-                 atomic_store(&walk_speed_on, fv > 1.0f ? 1 : 0); break;
+Java_uk_lgl_modmenu_Preferences_Changes(JNIEnv*e,jobject,jint id,jstring jv){
+    const char*v=e->GetStringUTFChars(jv,0);
+    float fv=(float)atof(v);int bv=atoi(v)!=0;
+    e->ReleaseStringUTFChars(jv,v);
+    switch(id){
+    case 1:atomic_store(&g_fire_on,bv);break;
+    case 2:atomic_store(&g_fire_mult,fv);break;
+    case 3:atomic_store(&g_expl_on,bv);break;
+    case 11:atomic_store(&g_vspeed_on,bv);break;
+    case 12:atomic_store(&g_vspeed,fv);break;
+    case 13:atomic_store(&g_shoot_car,bv);break;
+    case 14:atomic_store(&g_veh_inv,bv);break;
+    case 21:atomic_store(&g_god,bv);break;
+    case 22:atomic_store(&g_nowant,bv);break;
     }
 }
-
 extern "C" JNIEXPORT jstring JNICALL
-Java_uk_lgl_modmenu_FloatingModMenuService_setHeadingText(JNIEnv* e, jobject) {
-    return e->NewStringUTF("RGC6 MOD | LILBIG4DEV");
-}
-
+Java_uk_lgl_modmenu_FloatingModMenuService_setHeadingText(JNIEnv*e,jobject){return e->NewStringUTF("RGC6 MOD");}
 extern "C" JNIEXPORT jstring JNICALL
-Java_uk_lgl_modmenu_FloatingModMenuService_setTitleText(JNIEnv* e, jobject) {
-    return e->NewStringUTF("v2.4 Tieng Viet");
-}
-
+Java_uk_lgl_modmenu_FloatingModMenuService_setTitleText(JNIEnv*e,jobject){return e->NewStringUTF("v2.4");}
 extern "C" JNIEXPORT jboolean JNICALL
-Java_uk_lgl_modmenu_FloatingModMenuService_isGameLibLoaded(JNIEnv*, jobject) {
-    static bool done = false;
-    if (!done) {
-        void* h = dlopen("libil2cpp.so", RTLD_NOW | RTLD_NOLOAD);
-        if (h) { dlclose(h); done = install_hooks(); }
-    }
-    return done ? JNI_TRUE : JNI_FALSE;
+Java_uk_lgl_modmenu_FloatingModMenuService_isGameLibLoaded(JNIEnv*,jobject){
+    static int done=0;
+    if(!done){void*h=dlopen("libil2cpp.so",RTLD_NOW|RTLD_NOLOAD);if(h){dlclose(h);done=il2_load();}}
+    return done?JNI_TRUE:JNI_FALSE;
 }
-
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_uk_lgl_modmenu_FloatingModMenuService_settingsList(JNIEnv* e, jobject) {
-    return e->NewObjectArray(0, e->FindClass("java/lang/String"), nullptr);
+Java_uk_lgl_modmenu_FloatingModMenuService_settingsList(JNIEnv*e,jobject){
+    return e->NewObjectArray(0,e->FindClass("java/lang/String"),0);
 }
-
-extern "C" jint JNI_OnLoad(JavaVM*, void*) {
-    return JNI_VERSION_1_6;
-}
+extern "C" jint JNI_OnLoad(JavaVM*,void*){return JNI_VERSION_1_6;}
