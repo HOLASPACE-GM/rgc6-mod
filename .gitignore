@@ -1,0 +1,6 @@
+obj/
+libs/
+decoded/
+*.unsigned.apk
+*.aligned.apk
+apktool.jar

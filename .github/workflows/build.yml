@@ -1,0 +1,112 @@
+name: Build & Sign RGC6 Mod APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    # ── 1. Checkout repo ──────────────────────────────────────────────────
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    # ── 2. Setup Java (cần cho apktool + apksigner) ───────────────────────
+    - name: Setup Java 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    # ── 3. Setup Android NDK r25c ─────────────────────────────────────────
+    - name: Setup Android NDK
+      uses: nttld/setup-ndk@v1
+      with:
+        ndk-version: r25c
+        add-to-path: true
+
+    # ── 4. Install tools ──────────────────────────────────────────────────
+    - name: Install apktool + zipalign + apksigner
+      run: |
+        # apktool
+        wget -q https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar -O apktool.jar
+        wget -q https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/linux/apktool -O apktool
+        chmod +x apktool
+        sudo mv apktool apktool.jar /usr/local/bin/
+        # zipalign + apksigner từ build-tools
+        sudo apt-get install -y zipalign apksigner 2>/dev/null || true
+        # fallback: Android SDK build-tools
+        echo "y" | $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" 2>/dev/null || true
+        BTPATH="$ANDROID_SDK_ROOT/build-tools/34.0.0"
+        [ -f "$BTPATH/zipalign" ] && sudo ln -sf "$BTPATH/zipalign" /usr/local/bin/zipalign || true
+        [ -f "$BTPATH/apksigner" ] && sudo ln -sf "$BTPATH/apksigner" /usr/local/bin/apksigner || true
+        apktool --version
+        zipalign --version 2>/dev/null || echo "zipalign ok"
+
+    # ── 5. Build libil3cpp.so (arm64-v8a + armeabi-v7a) ──────────────────
+    - name: Build libil3cpp.so
+      run: |
+        ndk-build NDK_PROJECT_PATH=. \
+          APP_BUILD_SCRIPT=jni/Android.mk \
+          NDK_APPLICATION_MK=jni/Application.mk \
+          -j$(nproc)
+        echo "Built:"
+        ls -lh libs/arm64-v8a/libil3cpp.so
+        ls -lh libs/armeabi-v7a/libil3cpp.so 2>/dev/null || true
+
+    # ── 6. Download APK gốc từ release asset của repo ────────────────────
+    #      Mày upload APK gốc vào repo (file: apk/base.apk) hoặc dùng LFS
+    - name: Prepare base APK
+      run: |
+        if [ -f "apk/base.apk" ]; then
+          cp apk/base.apk base.apk
+          echo "Using bundled APK"
+        else
+          echo "ERROR: Không tìm thấy apk/base.apk"
+          echo "Tạo folder apk/ và bỏ APK gốc vào đó rồi push lại"
+          exit 1
+        fi
+
+    # ── 7. Inject .so vào APK ─────────────────────────────────────────────
+    - name: Inject mod into APK
+      run: |
+        # Decode
+        apktool d base.apk -o decoded --no-src -f
+        # Thay libil3cpp.so
+        cp libs/arm64-v8a/libil3cpp.so  decoded/lib/arm64-v8a/libil3cpp.so
+        [ -f libs/armeabi-v7a/libil3cpp.so ] && \
+          cp libs/armeabi-v7a/libil3cpp.so decoded/lib/armeabi-v7a/libil3cpp.so || true
+        # Recompile
+        apktool b decoded -o modded_unsigned.apk
+
+    # ── 8. Generate debug keystore + Sign ────────────────────────────────
+    - name: Sign APK
+      run: |
+        keytool -genkey -v \
+          -keystore debug.keystore \
+          -alias androiddebugkey \
+          -keyalg RSA -keysize 2048 \
+          -validity 10000 \
+          -storepass android -keypass android \
+          -dname "CN=Android Debug,O=Android,C=US" \
+          -noprompt
+        zipalign -p -f -v 4 modded_unsigned.apk modded_aligned.apk
+        apksigner sign \
+          --ks debug.keystore \
+          --ks-pass pass:android \
+          --key-pass pass:android \
+          --out RGC6_MODDED.apk \
+          modded_aligned.apk
+        echo "✅ Signed APK ready:"
+        ls -lh RGC6_MODDED.apk
+
+    # ── 9. Upload artifact (download từ Actions tab) ──────────────────────
+    - name: Upload modded APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: RGC6_MODDED
+        path: RGC6_MODDED.apk
+        retention-days: 7
