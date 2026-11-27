@@ -1,0 +1,73 @@
+name: Build & Sign RGC6 Mod APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Setup Java 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    - name: Setup Android NDK
+      uses: nttld/setup-ndk@v1
+      with:
+        ndk-version: r25c
+        add-to-path: true
+
+    - name: Install apktool + zipalign + apksigner
+      run: |
+        wget -q https://github.com/iBotPeaches/Apktool/releases/download/v2.9.3/apktool_2.9.3.jar -O apktool.jar
+        wget -q https://raw.githubusercontent.com/iBotPeaches/Apktool/master/scripts/linux/apktool -O apktool
+        chmod +x apktool
+        sudo mv apktool apktool.jar /usr/local/bin/
+        sudo apt-get install -y zipalign apksigner
+
+    - name: Build libil3cpp.so
+      run: |
+        ndk-build NDK_PROJECT_PATH=. \
+          APP_BUILD_SCRIPT=jni/Android.mk \
+          NDK_APPLICATION_MK=jni/Application.mk \
+          -j$(nproc)
+
+    - name: Inject mod into APK
+      run: |
+        apktool d apk/base.apk -o decoded --no-src -f
+        cp libs/arm64-v8a/libil3cpp.so decoded/lib/arm64-v8a/libil3cpp.so
+        cp libs/armeabi-v7a/libil3cpp.so decoded/lib/armeabi-v7a/libil3cpp.so 2>/dev/null || true
+        apktool b decoded -o modded_unsigned.apk
+
+    - name: Sign APK
+      run: |
+        keytool -genkey -v \
+          -keystore debug.keystore \
+          -alias androiddebugkey \
+          -keyalg RSA -keysize 2048 \
+          -validity 10000 \
+          -storepass android -keypass android \
+          -dname "CN=Android Debug,O=Android,C=US" \
+          -noprompt
+        zipalign -p -f -v 4 modded_unsigned.apk modded_aligned.apk
+        apksigner sign \
+          --ks debug.keystore \
+          --ks-pass pass:android \
+          --key-pass pass:android \
+          --out RGC6_MODDED.apk \
+          modded_aligned.apk
+
+    - name: Upload modded APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: RGC6_MODDED
+        path: RGC6_MODDED.apk
+        retention-days: 7
