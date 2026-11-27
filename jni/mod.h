@@ -2,7 +2,6 @@
 #include <jni.h>
 #include <android/log.h>
 #include <dlfcn.h>
-#include <string>
 #include <cstring>
 #include <cstdint>
 #include <unistd.h>
@@ -13,114 +12,81 @@
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO,  TAG, __VA_ARGS__)
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, TAG, __VA_ARGS__)
 
-// ─── il2cpp API types ──────────────────────────────────────────────────────
 struct Il2CppDomain;
 struct Il2CppAssembly;
 struct Il2CppImage;
 struct Il2CppClass;
-struct Il2CppObject;
 struct FieldInfo;
 struct MethodInfo;
 
-typedef Il2CppDomain*   (*t_il2cpp_domain_get)();
-typedef Il2CppAssembly**(*t_il2cpp_domain_get_assemblies)(Il2CppDomain*, size_t*);
-typedef Il2CppImage*    (*t_il2cpp_assembly_get_image)(Il2CppAssembly*);
-typedef Il2CppClass*    (*t_il2cpp_class_from_name)(Il2CppImage*, const char* ns, const char* name);
-typedef FieldInfo*      (*t_il2cpp_class_get_field_from_name)(Il2CppClass*, const char*);
-typedef int32_t         (*t_il2cpp_field_get_offset)(FieldInfo*);
-typedef MethodInfo*     (*t_il2cpp_class_get_method_from_name)(Il2CppClass*, const char*, int);
-typedef const char*     (*t_il2cpp_class_get_name)(Il2CppClass*);
-typedef Il2CppClass*    (*t_il2cpp_class_get_nested_types)(Il2CppClass*, void**);
-typedef Il2CppClass*    (*t_il2cpp_class_get_parent)(Il2CppClass*);
+typedef Il2CppDomain*    (*t_domain_get)();
+typedef Il2CppAssembly** (*t_domain_get_assemblies)(Il2CppDomain*, size_t*);
+typedef Il2CppImage*     (*t_assembly_get_image)(Il2CppAssembly*);
+typedef Il2CppClass*     (*t_class_from_name)(Il2CppImage*, const char*, const char*);
+typedef FieldInfo*       (*t_class_get_field)(Il2CppClass*, const char*);
+typedef int32_t          (*t_field_get_offset)(FieldInfo*);
+typedef MethodInfo*      (*t_class_get_method)(Il2CppClass*, const char*, int);
 
 struct IL2CPP {
-    void* handle = nullptr;
-    t_il2cpp_domain_get              domain_get              = nullptr;
-    t_il2cpp_domain_get_assemblies   domain_get_assemblies   = nullptr;
-    t_il2cpp_assembly_get_image      assembly_get_image      = nullptr;
-    t_il2cpp_class_from_name         class_from_name         = nullptr;
-    t_il2cpp_class_get_field_from_name class_get_field       = nullptr;
-    t_il2cpp_field_get_offset        field_get_offset        = nullptr;
-    t_il2cpp_class_get_method_from_name class_get_method     = nullptr;
-    t_il2cpp_class_get_name          class_get_name          = nullptr;
+    void* handle                        = nullptr;
+    t_domain_get            domain_get  = nullptr;
+    t_domain_get_assemblies dom_asm     = nullptr;
+    t_assembly_get_image    asm_img     = nullptr;
+    t_class_from_name       cls_name    = nullptr;
+    t_class_get_field       cls_field   = nullptr;
+    t_field_get_offset      fld_off     = nullptr;
+    t_class_get_method      cls_method  = nullptr;
 
     bool load() {
         handle = dlopen("libil2cpp.so", RTLD_NOW | RTLD_GLOBAL);
-        if (!handle) { LOGE("dlopen libil2cpp.so failed: %s", dlerror()); return false; }
-#define BIND(fn) fn = (decltype(fn))dlsym(handle, "il2cpp_" #fn); \
-        if (!fn) { LOGE("dlsym il2cpp_" #fn " failed"); return false; }
-        BIND(domain_get)
-        BIND(domain_get_assemblies)
-        BIND(assembly_get_image)
-        BIND(class_from_name)
-        BIND(class_get_field)
-        BIND(field_get_offset)
-        BIND(class_get_method)
-        BIND(class_get_name)
-#undef BIND
-        return true;
+        if (!handle) return false;
+        domain_get = (t_domain_get)             dlsym(handle, "il2cpp_domain_get");
+        dom_asm    = (t_domain_get_assemblies)  dlsym(handle, "il2cpp_domain_get_assemblies");
+        asm_img    = (t_assembly_get_image)     dlsym(handle, "il2cpp_assembly_get_image");
+        cls_name   = (t_class_from_name)        dlsym(handle, "il2cpp_class_from_name");
+        cls_field  = (t_class_get_field)        dlsym(handle, "il2cpp_class_get_field_from_name");
+        fld_off    = (t_field_get_offset)       dlsym(handle, "il2cpp_field_get_offset");
+        cls_method = (t_class_get_method)       dlsym(handle, "il2cpp_class_get_method_from_name");
+        return domain_get && dom_asm && asm_img && cls_name && cls_field && fld_off;
     }
 
     Il2CppClass* find_class(const char* ns, const char* name) {
+        if (!domain_get) return nullptr;
         size_t count = 0;
-        Il2CppDomain* domain = domain_get();
-        if (!domain) return nullptr;
-        Il2CppAssembly** assemblies = domain_get_assemblies(domain, &count);
+        Il2CppDomain* dom = domain_get();
+        if (!dom) return nullptr;
+        Il2CppAssembly** asms = dom_asm(dom, &count);
         for (size_t i = 0; i < count; ++i) {
-            Il2CppImage* img = assembly_get_image(assemblies[i]);
+            Il2CppImage* img = asm_img(asms[i]);
             if (!img) continue;
-            Il2CppClass* klass = class_from_name(img, ns, name);
-            if (klass) return klass;
+            Il2CppClass* k = cls_name(img, ns, name);
+            if (k) return k;
         }
         return nullptr;
     }
 
-    // Returns byte offset of field within instance, or -1
-    int32_t field_offset(const char* ns, const char* class_name, const char* field_name) {
-        Il2CppClass* klass = find_class(ns, class_name);
-        if (!klass) { LOGE("class not found: %s.%s", ns, class_name); return -1; }
-        FieldInfo* fi = class_get_field(klass, field_name);
-        if (!fi)  { LOGE("field not found: %s.%s.%s", ns, class_name, field_name); return -1; }
-        return field_get_offset(fi);
+    int32_t field_offset(const char* ns, const char* cls, const char* field) {
+        Il2CppClass* k = find_class(ns, cls);
+        if (!k) return -1;
+        FieldInfo* fi = cls_field(k, field);
+        if (!fi) return -1;
+        return fld_off(fi);
     }
 } g_il2;
 
-// ─── ARM64 inline hook ─────────────────────────────────────────────────────
-// Writes: MOVZ x17, #lo16 / MOVK x17, #hi16, LSL#16 / BR x17  (12 bytes)
-static bool hook(void* target, void* replacement) {
+static bool arm64_hook(void* target, void* replace) {
     uintptr_t src = (uintptr_t)target;
-    uintptr_t dst = (uintptr_t)replacement;
-    uint8_t  stub[12];
-    uint16_t lo = dst & 0xFFFF;
-    uint16_t hi = (dst >> 16) & 0xFFFF;
-    // MOVZ X17, #lo
-    *(uint32_t*)(stub+0) = 0xD2800011u | ((uint32_t)lo << 5);
-    // MOVK X17, #hi, LSL#16
-    *(uint32_t*)(stub+4) = 0xF2A00011u | ((uint32_t)hi << 5);
-    // BR X17
-    *(uint32_t*)(stub+8) = 0xD61F0220u;
-    // make writable
-    uintptr_t page = src & ~0xFFFuLL;
+    uintptr_t dst = (uintptr_t)replace;
+    uint8_t stub[12];
+    uint16_t lo = (uint16_t)(dst & 0xFFFFu);
+    uint16_t hi = (uint16_t)((dst >> 16) & 0xFFFFu);
+    ((uint32_t*)stub)[0] = 0xD2800011u | ((uint32_t)lo << 5);
+    ((uint32_t*)stub)[1] = 0xF2A00011u | ((uint32_t)hi << 5);
+    ((uint32_t*)stub)[2] = 0xD61F0220u;
+    uintptr_t page = src & ~(uintptr_t)0xFFF;
     mprotect((void*)page, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
     memcpy(target, stub, 12);
     mprotect((void*)page, 0x2000, PROT_READ | PROT_EXEC);
-    __builtin___clear_cache((char*)src, (char*)src + 12);
+    __builtin___clear_cache((char*)src, (char*)(src + 12));
     return true;
-}
-
-// ─── Memory write helpers ──────────────────────────────────────────────────
-inline void write_float(uintptr_t addr, float v) {
-    uintptr_t page = addr & ~0xFFFuLL;
-    mprotect((void*)page, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
-    *reinterpret_cast<float*>(addr) = v;
-    mprotect((void*)page, 0x2000, PROT_READ | PROT_EXEC);
-}
-inline void write_int(uintptr_t addr, int32_t v) {
-    uintptr_t page = addr & ~0xFFFuLL;
-    mprotect((void*)page, 0x2000, PROT_READ | PROT_WRITE | PROT_EXEC);
-    *reinterpret_cast<int32_t*>(addr) = v;
-    mprotect((void*)page, 0x2000, PROT_READ | PROT_EXEC);
-}
-inline void write_bool(uintptr_t addr, bool v) {
-    write_int(addr, v ? 1 : 0);
 }

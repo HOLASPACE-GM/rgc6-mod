@@ -6,6 +6,6 @@ LOCAL_SRC_FILES := menu.cpp
 LOCAL_LDLIBS    := -llog -ldl -landroid
 LOCAL_CPPFLAGS  := -std=c++17 -O2 -fvisibility=hidden \
                    -fno-rtti -fno-exceptions \
-                   -DANDROID -DNDEBUG
+                   -DANDROID -DNDEBUG -w
 LOCAL_ARM_MODE  := arm
 include $(BUILD_SHARED_LIBRARY)
