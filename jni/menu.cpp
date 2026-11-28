@@ -30,18 +30,19 @@ Java_uk_lgl_modmenu_FloatingModMenuService_getFeatureList(JNIEnv*e,jobject){
 extern "C" JNIEXPORT void JNICALL
 Java_uk_lgl_modmenu_Preferences_Changes(JNIEnv*e,jobject,jint id,jstring jv){
     const char*v=e->GetStringUTFChars(jv,0);
-    float fv=(float)atof(v);int bv=atoi(v)!=0;
+    float fv=(float)atof(v);
+    int bv=atoi(v)!=0?1:0;
     e->ReleaseStringUTFChars(jv,v);
     switch(id){
-    case 1:atomic_store(&g_fire_on,bv);break;
-    case 2:atomic_store(&g_fire_mult,fv);break;
-    case 3:atomic_store(&g_expl_on,bv);break;
-    case 11:atomic_store(&g_vspeed_on,bv);break;
-    case 12:atomic_store(&g_vspeed,fv);break;
-    case 13:atomic_store(&g_shoot_car,bv);break;
-    case 14:atomic_store(&g_veh_inv,bv);break;
-    case 21:atomic_store(&g_god,bv);break;
-    case 22:atomic_store(&g_nowant,bv);break;
+    case 1: g_fire_on=bv;   break;
+    case 2: g_fire_mult=fv; break;
+    case 3: g_expl_on=bv;   break;
+    case 11:g_vspeed_on=bv; break;
+    case 12:g_vspeed=fv;    break;
+    case 13:g_shoot_car=bv; break;
+    case 14:g_veh_inv=bv;   break;
+    case 21:g_god=bv;       break;
+    case 22:g_nowant=bv;    break;
     }
 }
 extern "C" JNIEXPORT jstring JNICALL
