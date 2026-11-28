@@ -4,3 +4,4 @@ decoded/
 *.unsigned.apk
 *.aligned.apk
 apktool.jar
+apk/*.apk
