@@ -40,11 +40,16 @@ jobs:
           NDK_APPLICATION_MK=jni/Application.mk \
           -j$(nproc)
 
+    - name: Prepare base APK
+      run: |
+        mkdir -p apk
+        curl -L "https://github.com/HOLASPACE-GM/rgc6-mod/releases/download/Apk/Real.Gangster.Crime_6.2.4.apk" -o apk/base.apk
+        ls -lh apk/base.apk
+
     - name: Inject mod into APK
       run: |
         apktool d apk/base.apk -o decoded --no-src -f
         cp libs/arm64-v8a/libil3cpp.so decoded/lib/arm64-v8a/libil3cpp.so
-        cp libs/armeabi-v7a/libil3cpp.so decoded/lib/armeabi-v7a/libil3cpp.so 2>/dev/null || true
         apktool b decoded -o modded_unsigned.apk
 
     - name: Sign APK
