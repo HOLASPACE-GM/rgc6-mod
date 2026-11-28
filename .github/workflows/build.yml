@@ -27,7 +27,9 @@ jobs:
     - name: Get APK
       run: |
         mkdir -p apk
-        curl -L "https://github.com/HOLASPACE-GM/rgc6-mod/releases/download/Apk/Real.Gangster.Crime_6.2.4.apk" -o apk/base.apk
+        curl -L -H "Authorization: token ${{ secrets.GITHUB_TOKEN }}" \
+          "https://github.com/HOLASPACE-GM/rgc6-mod/releases/download/Apk/Real.Gangster.Crime_6.2.4.apk" \
+          -o apk/base.apk
         ls -lh apk/base.apk
     - name: Inject
       run: |
