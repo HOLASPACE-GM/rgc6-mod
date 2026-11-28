@@ -5,3 +5,4 @@ decoded/
 *.aligned.apk
 apktool.jar
 apk/*.apk
+apk/*.apk
