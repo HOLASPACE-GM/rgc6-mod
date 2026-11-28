@@ -2,21 +2,21 @@
 #include "features.h"
 
 static const char*FEATS[]={
-"0_Category_🔫 VU KHI",
-"1_Toggle_Tang toc do ban",
-"2_SeekBar(1,50,5)_Toc do ban x (lan)",
-"3_Toggle_Dan no moi sung",
-"4_Toggle_Dan vo han",
-"10_Category_🚗 XE CO",
-"11_Toggle_Xe chay toc do max",
-"12_SeekBar(20,300,80)_Toc do toi da",
-"13_Toggle_Ban sung khi lai xe",
-"14_Toggle_Xe bat tu",
-"20_Category_👤 NHAN VAT",
-"21_Toggle_Che do bat tu",
-"22_Toggle_Khong bi truy duoi",
-"-98_Button_An menu",
-"-99_Button_Xoa menu",
+"0_Category_ð« Vũ Khí",
+"1_Toggle_Tăng tốc độ bắn",
+"2_SeekBar(1,50,5)_Tốc độ bắn x (lần)",
+"3_Toggle_Đạn nổ mọi súng",
+"4_Toggle_Đạn vô hạn",
+"10_Category_ð Xe Cộ",
+"11_Toggle_Xe chạy tốc độ max",
+"12_SeekBar(20,300,80)_Tốc độ tối đa (km/h)",
+"13_Toggle_Bắn súng khi lái xe",
+"14_Toggle_Xe bất tử",
+"20_Category_ð¤ Nhân Vật",
+"21_Toggle_Chế độ bất tử",
+"22_Toggle_Không bị truy đuổi",
+"-98_Button_Ẩn menu",
+"-99_Button_Xóa menu",
 };
 static const int FC=(int)(sizeof(FEATS)/sizeof(FEATS[0]));
 
@@ -28,7 +28,7 @@ Java_uk_lgl_modmenu_FloatingModMenuService_getFeatureList(JNIEnv*e,jobject){
     return a;
 }
 extern "C" JNIEXPORT void JNICALL
-Java_uk_lgl_modmenu_Preferences_Changes(JNIEnv*e,jobject,jint id,jstring jv){
+Java_uk_lgl_modmenu_FloatingModMenuService_Changes(JNIEnv*e,jobject,jint id,jstring jv){
     const char*v=e->GetStringUTFChars(jv,0);
     float fv=(float)atof(v);
     int bv=atoi(v)!=0?1:0;
@@ -46,9 +46,13 @@ Java_uk_lgl_modmenu_Preferences_Changes(JNIEnv*e,jobject,jint id,jstring jv){
     }
 }
 extern "C" JNIEXPORT jstring JNICALL
-Java_uk_lgl_modmenu_FloatingModMenuService_setHeadingText(JNIEnv*e,jobject){return e->NewStringUTF("RGC6 MOD");}
+Java_uk_lgl_modmenu_FloatingModMenuService_setHeadingText(JNIEnv*e,jobject){
+    return e->NewStringUTF("RGC6 MOD by LILBIG4DEV");
+}
 extern "C" JNIEXPORT jstring JNICALL
-Java_uk_lgl_modmenu_FloatingModMenuService_setTitleText(JNIEnv*e,jobject){return e->NewStringUTF("v2.4");}
+Java_uk_lgl_modmenu_FloatingModMenuService_setTitleText(JNIEnv*e,jobject){
+    return e->NewStringUTF("v2.4");
+}
 extern "C" JNIEXPORT jboolean JNICALL
 Java_uk_lgl_modmenu_FloatingModMenuService_isGameLibLoaded(JNIEnv*,jobject){
     static int done=0;
