@@ -63,4 +63,15 @@ extern "C" JNIEXPORT jobjectArray JNICALL
 Java_uk_lgl_modmenu_FloatingModMenuService_settingsList(JNIEnv*e,jobject){
     return e->NewObjectArray(0,e->FindClass("java/lang/String"),0);
 }
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_uk_lgl_modmenu_FloatingModMenuService_Icon(JNIEnv*e,jobject){
+    return e->NewStringUTF("https://i.imgur.com/0000000.png");
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_uk_lgl_modmenu_FloatingModMenuService_IconWebViewData(JNIEnv*e,jobject){
+    return e->NewStringUTF("");
+}
+
 extern "C" jint JNI_OnLoad(JavaVM*,void*){return JNI_VERSION_1_6;}
